@@ -27,22 +27,28 @@ if ($conn->connect_error) {
 }
 
 // 2. Fetch data from your registrations table
-$sql = "SELECT id, full_name, company_name, email_id, mob_num, country_name, profession FROM registrations";
+$sql = "SELECT id, full_name, company_name, email_id, mob_num, country_name, profession, qr_code
+ FROM registrations";
 $result = $conn->query($sql);
 
 $registrations = [];
 
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
-        // Map your database column names to look exactly like standard employee objects
+
         $registrations[] = [
-            "id"              => (int)$row['id'],
-            "employee_name"   => $row['full_name'],
-            "company_name"    => $row['company_name'],
-            "employee_email"  => $row['email_id'],
-            "employee_phone"  => $row['mob_num'],
-            "employee_country" => $row['country_name'],
-            "employee_profession" => $row['profession']
+            "id"                    => (int)$row['id'],
+            "employee_name"         => $row['full_name'],
+            "company_name"          => $row['company_name'],
+            "employee_email"        => $row['email_id'],
+            "employee_phone"        => $row['mob_num'],
+            "employee_country"      => $row['country_name'],
+            "employee_profession"   => $row['profession'],
+
+            // Convert BLOB QR image to Base64
+            "qr_code" => !empty($row['qr_code'])
+                ? "data:image/png;base64," . base64_encode($row['qr_code'])
+                : null
         ];
     }
 }

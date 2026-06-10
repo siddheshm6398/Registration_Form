@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("form-data-pg2"),
         document.getElementById("form-data-pg3")
     ];
-    
+
     // Elements for page navigation
     const next1 = document.getElementById("pg1-next");
     const prev2 = document.getElementById("pg2-prev");
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function validatePage1() {
         let isValid = true;
         const requiredInputs = pages[0].querySelectorAll("input[required], select[required]");
-        
+
         requiredInputs.forEach(input => {
             const errorSpan = input.parentElement.querySelector(".error-message");
             if (!input.value.trim() || (input.pattern && !new RegExp(input.pattern).test(input.value))) {
@@ -109,7 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const formData = new FormData(form);
 
         // Target your PHP processing script URL
-        const backendApiUrl = "submit.php"; 
+        const backendApiUrl = "submit.php";
 
         // Display basic loading state
         const alertBox = document.getElementById("formAlert");
@@ -119,40 +119,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
         fetch(backendApiUrl, {
             method: "POST",
-            body: formData // Sends directly as multipart/form-data matching your PHP setup
+            body: formData
         })
-        .then(response => {
-            // Read response status code
-            if (!response.ok) {
-                return response.json().then(err => { throw err; });
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.status === "success") {
-                // Hide loading alert box
-                alertBox.style.display = "none";
-                form.style.display = "none"; // Hide the form completely
-
-                // Populate and reveal your dynamic outcome window
-                document.getElementById("success-message").textContent = data.message;
-                document.getElementById("registration-id").textContent = data.registration_id;
-                document.getElementById("qr-image").src = data.qr_code;
-                document.getElementById("result-container").style.display = "block";
-            } else {
-                throw data;
-            }
-        })
-        .catch(error => {
-            alertBox.className = "alert alert-danger";
-            // Check if backend singled out a targeted conflict field (e.g. mob_num duplicated)
-            if (error.target === "mob_num") {
-                alertBox.textContent = error.message;
-                // Walk user back to step 1 to fix the specific error
-                switchPage(2, 0);
-            } else {
-                alertBox.textContent = error.message || "An unexpected system exception occurred.";
-            }
-        });
+            .then(response => {
+                // Read response status code
+                if (!response.ok) {
+                    return response.json().then(err => { throw err; });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === "success") {
+                    // Hide loading alert box
+                    alertBox.style.display = "none";
+                    form.style.display = "none";
+                    // Populate and reveal your dynamic outcome window
+                    document.getElementById("success-message").textContent = data.message;
+                    document.getElementById("registration-id").textContent = data.registration_id;
+                    document.getElementById("qr-image").src =
+                        "data:image/png;base64," + data.qr_code;
+                    document.getElementById("result-container").style.display = "block";
+                } else {
+                    throw data;
+                }
+            })
+            .catch(error => {
+                alertBox.className = "alert alert-danger";
+                // Check if backend singled out a targeted conflict field (e.g. mob_num duplicated)
+                if (error.target === "mob_num") {
+                    alertBox.textContent = error.message;
+                    // Walk user back to step 1 to fix the specific error
+                    switchPage(2, 0);
+                } else {
+                    alertBox.textContent = error.message || "An unexpected system exception occurred.";
+                }
+            });
     });
 });

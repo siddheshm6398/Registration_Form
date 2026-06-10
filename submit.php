@@ -1,6 +1,5 @@
 <?php
 
-// Temporarily keep this on to debug, but set to 0 in production!
 ini_set('display_errors', 0);
 ini_set('log_errors', 0);
 error_reporting(E_ALL);
@@ -82,50 +81,67 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $registration_id = $conn->insert_id;
 
         // QR folder path
-        $path = "images/";
+        // $path = "images/";
 
         // Create folder if not exists
-        if (!file_exists($path)) {
-            mkdir($path, 0777, true);
-        }
+        // if (!file_exists($path)) {
+        //     mkdir($path, 0777, true);
+        // }
 
         // QR file name
-        $qr_file = $path . "QR_" . $registration_id . ".png";
+        // $qr_file = "QR_" . $registration_id . ".png";
         $base_url = "http://localhost/Test_Form/";
 
         // Format vCard correctly
         $qr_text = "BEGIN:VCARD\r\n"
             . "VERSION:3.0\r\n"
-            . "N:;" . $full_name . ";;;\r\n" 
+            . "N:;" . $full_name . ";;;\r\n"
             . "FN:" . $full_name . "\r\n"
             . "ORG:" . $company_name . "\r\n"
             . "EMAIL:" . $email_id . "\r\n"
             . "TEL;TYPE=CELL:" . $country_code . $mob_num . "\r\n" // Combined country code + mobile
             . "ADR;TYPE=WORK:;;" . $city_name . ";" . $state_name . ";;" . $country_name . "\r\n"
-            . "NOTE:Reg ID: " . $registration_id . "\r\n" 
+            . "NOTE:Reg ID: " . $registration_id . "\r\n"
             . "END:VCARD";
 
         // Generate QR code
-        QRcode::png($qr_text, $qr_file, 'L', 10, 2);
+        ob_start();
 
-        if (!file_exists($qr_file)) {
-            http_response_code(500);
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'QR file write permission failed.',
-                'path' => $qr_file
-            ]);
-            exit;
-        }
+        QRcode::png($qr_text, null, 'L', 10, 2);
+
+        $qr_image = ob_get_clean();
+
+        // Store QR image in database
+        $update_qr = $conn->prepare("
+        UPDATE registrations
+        SET qr_code = ?
+        WHERE id = ?
+        ");
+
+        $update_qr->bind_param("si", $qr_image, $registration_id);
+        $update_qr->execute();
+        $update_qr->close();
+
+        $qr_base64 = base64_encode($qr_image);
+
+
+        // if (!file_exists($qr_file)) {
+        //     http_response_code(500);
+        //     echo json_encode([
+        //         'status' => 'error',
+        //         'message' => 'QR file write permission failed.',
+        //         'path' => $qr_file
+        //     ]);
+        //     exit;
+        // }
 
         // Success response
         echo json_encode([
             'status' => 'success',
             'message' => 'Registration Successful!',
-            'qr_code' => $base_url . 'images/' . basename($qr_file),
+            'qr_code' => $qr_base64,
             'registration_id' => $registration_id
         ]);
-
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) {
             http_response_code(400);
